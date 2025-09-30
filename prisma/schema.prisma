@@ -1,0 +1,73 @@
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  name           String?
+  image          String?
+  emailVerified  Boolean   @default(false)   // 👈 added
+
+  accounts       Account[]
+  sessions       Session[]
+
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model Account {
+  id                      String   @id @default(cuid())
+  userId                  String
+  provider                String
+  providerAccountId       String
+
+  // tokens (Google, etc.)
+  accessToken             String?
+  refreshToken            String?
+  idToken                 String?         // 👈 added
+  accessTokenExpiresAt    DateTime?       // 👈 added
+  scope                   String?         // 👈 added
+
+  createdAt               DateTime  @default(now())   // 👈 added
+  updatedAt               DateTime  @updatedAt        // 👈 added
+
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  userId     String
+
+  // We keep your 'expires' column and map from Better Auth's 'expiresAt'
+  expires    DateTime
+
+  // Better Auth can set these (optional)
+  token      String?  @unique      // 👈 added
+  ipAddress  String?               // 👈 added
+  userAgent  String?               // 👈 added
+  createdAt  DateTime  @default(now())   // 👈 added
+  updatedAt  DateTime  @updatedAt        // 👈 added
+
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Better Auth's internal verification store — keep it minimal
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime?
+  updatedAt  DateTime?
+
+  @@map("verification")
+}
